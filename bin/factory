@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# factory — manage a wsl-factory install (OpenHands Agent Canvas on WSL, served over Tailscale).
+set -uo pipefail
+
+FACTORY_HOME="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+for f in common preflight runtime canvas windows; do
+  # shellcheck disable=SC1090
+  . "$FACTORY_HOME/lib/$f.sh"
+done
+load_config
+
+usage() {
+  cat <<EOF
+Usage: factory <command>
+
+  status            Health check (default)
+  up                Start the keep-alive task and the service
+  down              Stop the service and the keep-alive task (WSL may then shut down)
+  restart           Restart Agent Canvas
+  logs [-f]         Show (or follow) Agent Canvas logs
+  url               Print the factory's HTTPS URL
+  open              Open the factory in your Windows browser
+  key               Print the backend key the UI asks for
+  doctor            Run preflight checks
+  update [VERSION]  Install another Agent Canvas version (default: $FACTORY_CANVAS_VERSION) and restart
+  keepalive on|off  Install or remove the Windows logon keep-alive task
+  uninstall [--purge]
+  version
+EOF
+}
+
+factory_url() {
+  local dns
+  dns=$(ts_dns_name)
+  [ -n "$dns" ] && echo "https://$dns"
+}
+
+cmd_status() {
+  local bad=0 s since bind n state dns ip code free task
+  echo "Software factory status"
+
+  task=$(keepalive_state)
+  if [ "$task" = Running ]; then check_ok "keep-alive" "Running"
+  elif [ "$FACTORY_KEEPALIVE" = 1 ]; then check_bad "keep-alive" "$task (factory up)"; bad=1
+  else check_warn "keep-alive" "disabled"; fi
+
+  s=$(systemctl is-active "$FACTORY_SERVICE" 2>/dev/null)
+  since=$(systemctl show "$FACTORY_SERVICE" -p ActiveEnterTimestamp --value 2>/dev/null)
+  if [ "$s" = active ]; then check_ok "agent-canvas" "active since $since"
+  else check_bad "agent-canvas" "$s (factory logs)"; bad=1; fi
+
+  bind=$(ss -ltnH "sport = :$FACTORY_PORT" 2>/dev/null | awk '{print $4}' | sort -u | paste -sd' ')
+  if [ "$bind" = "127.0.0.1:$FACTORY_PORT" ]; then check_ok "listener" "$bind (loopback only)"
+  elif [ -z "$bind" ]; then check_bad "listener" "nothing on :$FACTORY_PORT"; bad=1
+  else check_bad "listener" "$bind (should be 127.0.0.1 only)"; bad=1; fi
+
+  if docker info >/dev/null 2>&1; then
+    n=$(docker ps -q | wc -l)
+    check_ok "docker" "running, $n container(s) up"
+  elif systemctl is-active -q docker; then
+    check_warn "docker" "running, but not accessible from this shell (open a new shell for docker group)"
+  else
+    check_bad "docker" "not running (sudo systemctl start docker)"; bad=1
+  fi
+
+  state=$(ts_state); dns=$(ts_dns_name); ip=$(ts_ip)
+  if [ "$state" = Running ]; then check_ok "tailscale" "$dns ($ip)"
+  else check_bad "tailscale" "${state:-tailscaled not running}"; bad=1; fi
+
+  if grep -q "127.0.0.1:$FACTORY_PORT" <<<"$(tailscale serve status 2>/dev/null)"; then
+    check_ok "serve" "https://$dns -> 127.0.0.1:$FACTORY_PORT"
+  else
+    check_bad "serve" "not configured (tailscale serve --bg --https=443 http://127.0.0.1:$FACTORY_PORT)"; bad=1
+  fi
+
+  if [ -n "$dns" ] && [ -n "$ip" ]; then
+    code=$(curl -s -o /dev/null -m 8 -w '%{http_code}' --resolve "$dns:443:$ip" "https://$dns/")
+    if [ "$code" = 200 ]; then check_ok "https" "HTTP $code"; else check_bad "https" "HTTP $code"; bad=1; fi
+  fi
+
+  free=$(df -h --output=avail / | tail -1 | tr -d ' ')
+  check_ok "disk" "$free free on WSL disk"
+  return $bad
+}
+
+cmd_up() {
+  start_keepalive
+  systemctl is-active -q "$FACTORY_SERVICE" || as_root systemctl start "$FACTORY_SERVICE"
+  # systemd reports "active" as soon as the process starts; wait until the UI answers.
+  wait_for_canvas
+  cmd_status
+}
+
+cmd_down() {
+  as_root systemctl stop "$FACTORY_SERVICE"
+  if win_available; then
+    ps_run "Stop-ScheduledTask -TaskName '$(_ps_quote "$FACTORY_TASK")' -ErrorAction SilentlyContinue" >/dev/null
+  fi
+  echo "Stopped. WSL may shut down once no terminals are open; 'factory up' brings it back."
+}
+
+cmd_update() {
+  local ver=${1:-$FACTORY_CANVAS_VERSION}
+  ensure_mise
+  step "Installing Agent Canvas $ver"
+  (cd "$HOME" && "$MISE" exec node@24 -- npm install -g --no-fund --no-audit --loglevel=error "$FACTORY_CANVAS_PKG@$ver") || die "npm install failed"
+  FACTORY_CANVAS_VERSION=$ver
+  save_config
+  as_root systemctl restart "$FACTORY_SERVICE"
+  wait_for_canvas
+}
+
+cmd=${1:-status}; shift || true
+case "$cmd" in
+  status)    cmd_status ;;
+  up)        cmd_up ;;
+  down)      cmd_down ;;
+  restart)   as_root systemctl restart "$FACTORY_SERVICE" && wait_for_canvas ;;
+  logs)      if [ "${1:-}" = -f ]; then journalctl -u "$FACTORY_SERVICE" -f; else journalctl -u "$FACTORY_SERVICE" -n 100 --no-pager; fi ;;
+  url)       factory_url || die "Tailscale isn't running" ;;
+  open)      u=$(factory_url) || die "Tailscale isn't running"; win_available || die "powershell.exe not reachable"; ps_run "Start-Process '$u'" >/dev/null ;;
+  key)       grep '^LOCAL_BACKEND_API_KEY=' "$FACTORY_ENV_FILE" | cut -d= -f2- ;;
+  doctor)    run_preflight ;;
+  update)    cmd_update "$@" ;;
+  keepalive)
+    case "${1:-}" in
+      on)  FACTORY_KEEPALIVE=1; save_config; install_keepalive ;;
+      off) FACTORY_KEEPALIVE=0; save_config; remove_keepalive; echo "Keep-alive task removed." ;;
+      *)   echo "keep-alive: $(keepalive_state)" ;;
+    esac ;;
+  uninstall) exec "$FACTORY_HOME/uninstall.sh" "$@" ;;
+  version)   cat "$FACTORY_HOME/VERSION" 2>/dev/null || echo dev ;;
+  help|-h|--help) usage ;;
+  *)         usage; exit 2 ;;
+esac
