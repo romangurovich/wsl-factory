@@ -24,7 +24,7 @@ phone / laptop ──tailnet──▶ Tailscale Serve (HTTPS, tailnet-only)
 Inside your WSL distro, as your normal user:
 
 ```bash
-git clone <this repo> ~/wsl-factory && cd ~/wsl-factory
+git clone https://github.com/romangurovich/wsl-factory.git ~/wsl-factory && cd ~/wsl-factory
 ./install.sh --check      # preflight only
 ./install.sh              # full install; asks for sudo once
 ```
