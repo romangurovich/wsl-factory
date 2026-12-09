@@ -67,10 +67,14 @@ factory up          # bring it back after `wsl --shutdown`, an update, or a rebo
 factory open        # open the UI in your Windows browser
 factory logs -f
 factory key         # backend key for the login prompt
+factory sandbox     # shell into the newest running conversation sandbox
+factory sandbox list
 factory update 1.49.0
 factory keepalive off
 factory doctor
 ```
+
+The UI's Terminal tab only shows the agent's commands; you can't type into it. `factory sandbox` opens an interactive shell in a conversation's container, in its working directory, as the same user as the agent. With several running, `factory sandbox list` shows each one's ID and title; pass the first few characters of the ID (`factory sandbox 5110`). A sandbox only runs while its conversation is active; changes outside the workspace are lost when the container goes away.
 
 ## Design decisions (and why)
 
