@@ -35,7 +35,13 @@ if [ -f "/etc/systemd/system/$FACTORY_SERVICE.service" ]; then
 fi
 
 if have tailscale; then
-  step "Removing Tailscale Serve mapping"
+  step "Removing Tailscale Serve mappings"
+  if [ -f "$FACTORY_CONFIG_DIR/shares" ]; then  # ports published with `factory share`
+    while read -r p _; do
+      [ -n "$p" ] && { tailscale serve --https="$p" off 2>/dev/null || as_root tailscale serve --https="$p" off 2>/dev/null || true; }
+    done < "$FACTORY_CONFIG_DIR/shares"
+    rm -f "$FACTORY_CONFIG_DIR/shares"
+  fi
   tailscale serve --https=443 off 2>/dev/null || as_root tailscale serve --https=443 off 2>/dev/null || true
   if [ "$LEAVE_TAILNET" = 1 ]; then
     as_root tailscale logout || true

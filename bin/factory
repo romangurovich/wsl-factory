@@ -3,7 +3,7 @@
 set -uo pipefail
 
 FACTORY_HOME="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
-for f in common preflight runtime canvas windows sandbox; do
+for f in common preflight runtime canvas windows sandbox share; do
   # shellcheck disable=SC1090
   . "$FACTORY_HOME/lib/$f.sh"
 done
@@ -23,6 +23,8 @@ Usage: factory <command>
   key               Print the backend key the UI asks for
   sandbox [ID]      Shell into a conversation's sandbox (newest running one by default)
   sandbox list      List running sandboxes and their IDs
+  share [ID] PORT   Publish a sandbox port at https://<factory>:PORT (tailnet only)
+  share list | refresh | off PORT
   doctor            Run preflight checks
   update [VERSION]  Install another Agent Canvas version (default: $FACTORY_CANVAS_VERSION) and restart
   keepalive on|off  Install or remove the Windows logon keep-alive task
@@ -80,6 +82,10 @@ cmd_status() {
     if [ "$code" = 200 ]; then check_ok "https" "HTTP $code"; else check_bad "https" "HTTP $code"; bad=1; fi
   fi
 
+  if [ -s "$FACTORY_SHARES_FILE" ]; then
+    check_ok "shares" "$(grep -c . "$FACTORY_SHARES_FILE") port(s) shared (factory share list)"
+  fi
+
   free=$(df -h --output=avail / | tail -1 | tr -d ' ')
   check_ok "disk" "$free free on WSL disk"
   return $bad
@@ -123,6 +129,7 @@ case "$cmd" in
   open)      u=$(factory_url) || die "Tailscale isn't running"; win_available || die "powershell.exe not reachable"; ps_run "Start-Process '$u'" >/dev/null ;;
   key)       grep '^LOCAL_BACKEND_API_KEY=' "$FACTORY_ENV_FILE" | cut -d= -f2- ;;
   sandbox)   cmd_sandbox "$@" ;;
+  share)     cmd_share "$@" ;;
   doctor)    run_preflight ;;
   update)    cmd_update "$@" ;;
   keepalive)
