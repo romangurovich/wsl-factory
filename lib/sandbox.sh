@@ -55,17 +55,11 @@ cmd_sandbox_list() {
   done <<<"$rows"
 }
 
-# factory sandbox [ID]: interactive shell in the newest running sandbox, or the one whose
-# conversation ID or container name ID starts with ID.
-cmd_sandbox() {
+# sandbox_pick [ID]: print the row (see sandbox_rows) of the newest running sandbox, or of the one
+# whose conversation ID or container name ID starts with ID. Exits with a message otherwise, so call
+# it as `row=$(sandbox_pick "$id") || exit 1`.
+sandbox_pick() {
   local want rows match c id wd age title n
-  case "${1:-}" in
-    -h|--help) echo "Usage: factory sandbox [list | ID]"; return ;;
-  esac
-  docker info >/dev/null 2>&1 || die "Docker isn't reachable from this shell (factory status)"
-  case "${1:-}" in
-    list|ls) cmd_sandbox_list; return ;;
-  esac
   rows=$(sandbox_rows)
   [ -n "$rows" ] || die "No sandboxes running. Open or message the conversation in the UI first."
   if [ -n "${1:-}" ]; then
@@ -81,9 +75,24 @@ cmd_sandbox() {
   else
     match=$(head -1 <<<"$rows")
     n=$(grep -c . <<<"$rows")
-    [ "$n" -eq 1 ] || warn "$n sandboxes running; entering the newest ('factory sandbox list' shows all)"
+    [ "$n" -eq 1 ] || warn "$n sandboxes running; using the newest ('factory sandbox list' shows all)"
   fi
-  IFS=$_US read -r c id wd age title <<<"$match"
+  printf '%s\n' "$match"
+}
+
+# factory sandbox [ID]: interactive shell in the newest running sandbox, or the one whose
+# conversation ID or container name ID starts with ID.
+cmd_sandbox() {
+  local row c id wd age title
+  case "${1:-}" in
+    -h|--help) echo "Usage: factory sandbox [list | ID]"; return ;;
+  esac
+  docker info >/dev/null 2>&1 || die "Docker isn't reachable from this shell (factory status)"
+  case "${1:-}" in
+    list|ls) cmd_sandbox_list; return ;;
+  esac
+  row=$(sandbox_pick "${1:-}") || exit 1
+  IFS=$_US read -r c id wd age title <<<"$row"
   info "${title:-$c} (exit to leave; the sandbox keeps running)" >&2
   local tty=()
   [ -t 0 ] && [ -t 1 ] && tty=(-t)

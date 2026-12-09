@@ -69,6 +69,8 @@ factory logs -f
 factory key         # backend key for the login prompt
 factory sandbox     # shell into the newest running conversation sandbox
 factory sandbox list
+factory share 5173  # publish a dev server from the newest sandbox at https://factory.<tailnet>.ts.net:5173
+factory share list
 factory update 1.49.0
 factory keepalive off
 factory doctor
@@ -76,12 +78,30 @@ factory doctor
 
 The UI's Terminal tab only shows the agent's commands; you can't type into it. `factory sandbox` opens an interactive shell in a conversation's container, in its working directory, as the same user as the agent. With several running, `factory sandbox list` shows each one's ID and title; pass the first few characters of the ID (`factory sandbox 5110`). A sandbox only runs while its conversation is active; changes outside the workspace are lost when the container goes away.
 
+### Seeing a sandbox's dev server
+
+`factory share [ID] PORT` publishes a port from a conversation's sandbox at `https://<factory name>:PORT/`, tailnet only, with the same HTTPS certificate as the UI. It works for any project and needs nothing inside the sandbox: Tailscale Serve on the host proxies to the container's Docker IP.
+
+```
+factory share 5173              # newest sandbox, port 5173 -> https://factory.<tailnet>.ts.net:5173/
+factory share 5110 3000         # sandbox whose ID starts with 5110
+factory share 8080 --as 8443    # different public port (443 is the UI)
+factory share list              # URL, state (ok / server not running / sandbox stopped), sandbox
+factory share refresh           # re-point shares now (normally automatic)
+factory share off 5173          # or --all
+```
+
+A share belongs to the conversation, not the container. `wsl-factory-shares.service` takes the URL down when the sandbox stops and re-points it when the sandbox comes back; you only have to start the dev server again. Ports that already have a Tailscale Serve mapping of your own are refused, and never changed or removed.
+
+The server in the sandbox has to listen on `0.0.0.0`, not just localhost (`vite --host 0.0.0.0`, `next dev -H 0.0.0.0`, `python3 -m http.server --bind 0.0.0.0`); `factory share` checks and tells you. Dev servers that validate the `Host` header need the tailnet name allowed, e.g. Vite's `server.allowedHosts: ['.ts.net']`.
+
 ## Design decisions (and why)
 
 - **One factory per Windows machine.** All WSL 2 distros share one network stack, so Docker or Tailscale running in two distros collide. Preflight refuses to install if another distro already runs them.
 - **Tailscale inside WSL, not just on Windows.** WSL 2 sits behind NAT; a separate tailnet node with Tailscale Serve gives a stable HTTPS name without port proxies. `--accept-dns=false` leaves WSL's generated `resolv.conf` alone; `--operator=$USER` lets you run `tailscale serve` without sudo.
 - **`--public --host 127.0.0.1`.** `--public` makes the UI ask for the backend key, but it also listens on all interfaces, including your tailnet IP as plain HTTP. Pinning to loopback makes Tailscale Serve the only way in. `OH_ALLOWED_HOSTS` is set to the tailnet name so Agent Canvas accepts proxied requests.
 - **System unit with `User=`.** It picks up `docker` group membership on every start; a user unit keeps stale groups until you log out and back in.
+- **Sandbox ports are shared from the host, not from inside the sandbox.** Running Tailscale in each sandbox would need an auth key in every container and a tailnet node per sandbox, and it dies when the sandbox restarts. The host already has a tailnet node and can reach container IPs, so one `tailscale serve` per port is enough. Agent Canvas replaces the container on a restart and Docker reuses IPs, so a small service follows Docker's start/stop events; otherwise an old URL could end up showing another conversation's server.
 - **Keep-alive task.** WSL shuts idle distros down. A logon task runs `wsl.exe -d <distro> --exec /bin/sleep infinity` under `conhost --headless`, so no window appears.
 - **User PATH edited in the registry.** Writing the raw value back keeps `%VAR%` entries working (`setx` truncates and expands). A backup goes to `%LOCALAPPDATA%\wsl-factory`.
 
