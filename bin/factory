@@ -83,7 +83,9 @@ cmd_status() {
   fi
 
   if [ -s "$FACTORY_SHARES_FILE" ]; then
-    check_ok "shares" "$(grep -c . "$FACTORY_SHARES_FILE") port(s) shared (factory share list)"
+    n=$(grep -c . "$FACTORY_SHARES_FILE")
+    if share_watcher_active; then check_ok "shares" "$n port(s) shared (factory share list)"
+    else check_warn "shares" "$n port(s) shared, but $FACTORY_SHARES_SERVICE.service isn't running (re-run install.sh)"; fi
   fi
 
   free=$(df -h --output=avail / | tail -1 | tr -d ' ')

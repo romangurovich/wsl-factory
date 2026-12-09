@@ -3,7 +3,7 @@
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-for f in common windows; do
+for f in common windows share; do
   # shellcheck disable=SC1090
   . "$SRC/lib/$f.sh"
 done
@@ -34,14 +34,18 @@ if [ -f "/etc/systemd/system/$FACTORY_SERVICE.service" ]; then
   as_root systemctl daemon-reload
 fi
 
+if [ -f "/etc/systemd/system/$FACTORY_SHARES_SERVICE.service" ]; then
+  as_root systemctl disable --now "$FACTORY_SHARES_SERVICE" 2>/dev/null || true
+  as_root rm -f "/etc/systemd/system/$FACTORY_SHARES_SERVICE.service"
+  as_root systemctl daemon-reload
+fi
+
 if have tailscale; then
   step "Removing Tailscale Serve mappings"
-  if [ -f "$FACTORY_CONFIG_DIR/shares" ]; then  # ports published with `factory share`
-    while read -r p _; do
-      [ -n "$p" ] && { tailscale serve --https="$p" off 2>/dev/null || as_root tailscale serve --https="$p" off 2>/dev/null || true; }
-    done < "$FACTORY_CONFIG_DIR/shares"
-    rm -f "$FACTORY_CONFIG_DIR/shares"
+  if [ -s "$FACTORY_SHARES_FILE" ]; then
+    ( cmd_share_off --all ) || warn "Some shared ports are still served (tailscale serve status)"
   fi
+  rm -f "$FACTORY_SHARES_FILE.lock"
   tailscale serve --https=443 off 2>/dev/null || as_root tailscale serve --https=443 off 2>/dev/null || true
   if [ "$LEAVE_TAILNET" = 1 ]; then
     as_root tailscale logout || true

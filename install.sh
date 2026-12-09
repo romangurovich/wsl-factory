@@ -4,7 +4,7 @@
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-for f in common preflight runtime docker tailscale canvas windows; do
+for f in common preflight runtime docker tailscale canvas windows share; do
   # shellcheck disable=SC1090
   . "$SRC/lib/$f.sh"
 done
@@ -86,6 +86,7 @@ write_launcher
 install_service
 wait_for_canvas
 publish_serve
+install_share_watcher
 
 if win_available; then resolve_win_bin; fi
 save_config
