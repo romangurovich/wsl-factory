@@ -52,10 +52,10 @@ publish_serve() {
 
 # The first HTTPS request to a new name waits for Tailscale to obtain a certificate.
 wait_for_https() {
-  local ip i code
+  local ip code
   ip=$(ts_ip)
   info "Waiting for the HTTPS certificate (first time for a new name can take a minute)"
-  for i in $(seq 1 18); do
+  for _ in $(seq 1 18); do
     code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' --resolve "$FACTORY_DNS:443:$ip" "https://$FACTORY_DNS/" || true)
     [ "$code" = 200 ] && { info "HTTPS ready"; return 0; }
     sleep 5

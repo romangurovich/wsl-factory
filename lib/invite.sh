@@ -139,7 +139,7 @@ cmd_gateway() {
 
 install_gateway() {
   step "Installing $FACTORY_GATEWAY_SERVICE.service"
-  root_write "/etc/systemd/system/$FACTORY_GATEWAY_SERVICE.service" <<UNIT
+  root_write "$FACTORY_SYSTEMD_DIR/$FACTORY_GATEWAY_SERVICE.service" <<UNIT
 [Unit]
 Description=Read-only pages for people invited with 'factory invite' (wsl-factory)
 After=network.target $FACTORY_SERVICE.service

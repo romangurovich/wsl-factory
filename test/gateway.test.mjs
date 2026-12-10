@@ -1,4 +1,4 @@
-// Run with: node --test
+// Run with: node --test 'test/*.test.mjs'
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';

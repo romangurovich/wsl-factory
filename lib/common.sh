@@ -1,4 +1,6 @@
 # shellcheck shell=bash
+# shellcheck disable=SC2034  # these are used by the scripts that source this file
+# shellcheck disable=SC2016  # $env: in single quotes is for PowerShell
 # Shared helpers: logging, config, root and Windows (PowerShell) bridges.
 
 FACTORY_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/wsl-factory"
@@ -8,6 +10,7 @@ FACTORY_SHARE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/wsl-factory"
 FACTORY_LAUNCHER="$FACTORY_SHARE_DIR/run-agent-canvas.sh"
 FACTORY_CLI_LINK="$HOME/.local/bin/factory"
 FACTORY_SERVICE="agent-canvas"
+FACTORY_SYSTEMD_DIR="${FACTORY_SYSTEMD_DIR:-/etc/systemd/system}"   # only the tests change this
 FACTORY_CANVAS_PKG="@openhands/agent-canvas"
 # Agent Canvas' internal backends (not configurable in 1.48.0).
 FACTORY_INTERNAL_PORTS=(18000 18001)

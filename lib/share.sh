@@ -270,7 +270,7 @@ cmd_share_watch() {
 # Same shape as the Agent Canvas unit: User= picks up the docker group on every start.
 install_share_watcher() {
   step "Installing $FACTORY_SHARES_SERVICE.service"
-  root_write "/etc/systemd/system/$FACTORY_SHARES_SERVICE.service" <<UNIT
+  root_write "$FACTORY_SYSTEMD_DIR/$FACTORY_SHARES_SERVICE.service" <<UNIT
 [Unit]
 Description=Keep 'factory share' URLs pointed at their sandboxes (wsl-factory)
 Wants=docker.service tailscaled.service

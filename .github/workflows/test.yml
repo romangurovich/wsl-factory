@@ -1,23 +1,40 @@
 name: Tests
 
-# Runs the guest gateway's tests: who gets in, and what they can see. They use a fake Agent Canvas,
-# so they need no secrets, Docker or Tailscale.
+# Runs on every pull request, without path filters, so these checks can be made required.
+# Nothing here needs secrets, Docker, Tailscale or WSL: the gateway tests use a fake Agent Canvas, and
+# the script tests run in a sealed environment with fake system commands (test/sandbox.mjs).
 
 on:
   push:
     branches: [main]
-    paths: ['gateway/**', 'test/**', '.github/workflows/test.yml']
   pull_request:
-    paths: ['gateway/**', 'test/**', '.github/workflows/test.yml']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  gateway:
+  shellcheck:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      VERSION: v0.12.0
+      SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The runner's own version changes over time, and new versions add new warnings.
+      - name: Install shellcheck
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/sc.tar.xz" "https://github.com/koalaman/shellcheck/releases/download/$VERSION/shellcheck-$VERSION.linux.x86_64.tar.xz"
+          echo "$SHA256  $RUNNER_TEMP/sc.tar.xz" | sha256sum --check
+          tar -xJf "$RUNNER_TEMP/sc.tar.xz" -C "$RUNNER_TEMP"
+      - run: '"$RUNNER_TEMP/shellcheck-$VERSION/shellcheck" -x -P SCRIPTDIR bin/factory install.sh uninstall.sh lib/*.sh'
+
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
