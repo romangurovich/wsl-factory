@@ -129,6 +129,15 @@ factory uninstall --purge    # also keys/settings and the Agent Canvas package
 
 Docker, Tailscale and `~/.openhands` (your conversations) are left in place. `--leave-tailnet` logs the machine out of your tailnet; it stays listed as offline until you remove it in the Tailscale admin console (Machines).
 
+## Tests
+
+```bash
+node --test 'test/*.test.mjs'    # Node 24; also needs jq, openssl and python3
+shellcheck -x -P SCRIPTDIR bin/factory install.sh uninstall.sh lib/*.sh
+```
+
+Both run on every pull request. The tests run the real `factory`, `install.sh` and `uninstall.sh` in a temporary home with fake system commands, so they're safe to run on a machine that has a factory.
+
 ## Documentation site
 
 The site in `docs/` is built with [Starlight](https://starlight.astro.build) and hosted on Cloudflare Workers. It needs Node 22.23.4 or later.

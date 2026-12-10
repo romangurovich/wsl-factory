@@ -1,0 +1,46 @@
+name: Tests
+
+# Runs on every pull request, without path filters, so these checks can be made required.
+# Nothing here needs secrets, Docker, Tailscale or WSL: the tests run the scripts in a sealed
+# environment with fake system commands (test/sandbox.mjs).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      VERSION: v0.12.0
+      SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The runner's own version changes over time, and new versions add new warnings.
+      - name: Install shellcheck
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/sc.tar.xz" "https://github.com/koalaman/shellcheck/releases/download/$VERSION/shellcheck-$VERSION.linux.x86_64.tar.xz"
+          echo "$SHA256  $RUNNER_TEMP/sc.tar.xz" | sha256sum --check
+          tar -xJf "$RUNNER_TEMP/sc.tar.xz" -C "$RUNNER_TEMP"
+      - run: '"$RUNNER_TEMP/shellcheck-$VERSION/shellcheck" -x -P SCRIPTDIR bin/factory install.sh uninstall.sh lib/*.sh'
+
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24 # what the installer uses
+          package-manager-cache: false
+      - run: node --test 'test/*.test.mjs'

@@ -28,15 +28,15 @@ EOF
 done
 
 step "Stopping and removing $FACTORY_SERVICE.service"
-if [ -f "/etc/systemd/system/$FACTORY_SERVICE.service" ]; then
+if [ -f "$FACTORY_SYSTEMD_DIR/$FACTORY_SERVICE.service" ]; then
   as_root systemctl disable --now "$FACTORY_SERVICE" 2>/dev/null || true
-  as_root rm -f "/etc/systemd/system/$FACTORY_SERVICE.service"
+  as_root rm -f "$FACTORY_SYSTEMD_DIR/$FACTORY_SERVICE.service"
   as_root systemctl daemon-reload
 fi
 
-if [ -f "/etc/systemd/system/$FACTORY_SHARES_SERVICE.service" ]; then
+if [ -f "$FACTORY_SYSTEMD_DIR/$FACTORY_SHARES_SERVICE.service" ]; then
   as_root systemctl disable --now "$FACTORY_SHARES_SERVICE" 2>/dev/null || true
-  as_root rm -f "/etc/systemd/system/$FACTORY_SHARES_SERVICE.service"
+  as_root rm -f "$FACTORY_SYSTEMD_DIR/$FACTORY_SHARES_SERVICE.service"
   as_root systemctl daemon-reload
 fi
 

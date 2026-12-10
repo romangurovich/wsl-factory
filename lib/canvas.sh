@@ -52,7 +52,7 @@ EOF
 # unlike a user unit, which keeps the groups the user manager started with.
 install_service() {
   step "Installing $FACTORY_SERVICE.service"
-  root_write "/etc/systemd/system/$FACTORY_SERVICE.service" <<EOF
+  root_write "$FACTORY_SYSTEMD_DIR/$FACTORY_SERVICE.service" <<EOF
 [Unit]
 Description=OpenHands Agent Canvas (wsl-factory)
 Wants=network-online.target docker.service

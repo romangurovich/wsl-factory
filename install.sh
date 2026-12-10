@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # wsl-factory installer: OpenHands Agent Canvas on WSL 2, reachable over Tailscale.
 # Run inside your WSL distro as your normal user. Safe to re-run (it converges).
+# shellcheck disable=SC2034,SC2154  # shared with lib/*.sh, which is sourced in a loop
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
