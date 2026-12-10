@@ -1,0 +1,46 @@
+---
+// Request path from a device to the UI and to a shared sandbox port.
+---
+<figure class="arch not-content">
+  <div class="scroll" tabindex="0" role="group" aria-label="Architecture diagram">
+  <svg viewBox="0 0 760 330" role="img" aria-labelledby="arch-t arch-d">
+    <title id="arch-t">How requests reach the factory</title>
+    <desc id="arch-d">Your phone or laptop connects over the tailnet to Tailscale Serve inside the WSL 2 distro. Port 443 goes to Agent Canvas on 127.0.0.1:8000, which starts one Docker container per conversation. A shared port such as 5173 goes directly to the dev server in one conversation's container.</desc>
+    <defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" class="head"/></marker></defs>
+    <rect x="186" y="14" width="562" height="302" rx="12" class="zone"/>
+    <text x="204" y="40" class="small">WSL 2 distro on your Windows PC</text>
+    <rect x="12" y="130" width="118" height="64" rx="8" class="box"/>
+    <text x="71" y="158" class="mid">Your phone</text><text x="71" y="177" class="mid">or laptop</text>
+    <rect x="212" y="112" width="138" height="100" rx="8" class="box hi"/>
+    <text x="281" y="152" class="mid strong">Tailscale Serve</text><text x="281" y="173" class="mid small">HTTPS, tailnet only</text>
+    <rect x="504" y="62" width="222" height="66" rx="8" class="box"/>
+    <text x="615" y="90" class="mid strong">Agent Canvas</text><text x="615" y="111" class="mid mono">127.0.0.1:8000</text>
+    <rect x="504" y="196" width="222" height="46" rx="8" class="box"/>
+    <text x="615" y="224" class="mid">Conversation A, dev server</text>
+    <rect x="504" y="254" width="222" height="46" rx="8" class="box"/>
+    <text x="615" y="282" class="mid">Conversation B</text>
+    <path d="M130 162H208" class="line" marker-end="url(#ah)"/><text x="158" y="152" class="mid small">tailnet</text>
+    <path d="M350 140H400V95H500" class="line" marker-end="url(#ah)"/><text x="451" y="86" class="mid mono">:443</text>
+    <path d="M350 184H400V219H500" class="line" marker-end="url(#ah)"/><text x="451" y="210" class="mid mono">:5173</text>
+    <path d="M615 128V192" class="line dash" marker-end="url(#ah)"/><text x="627" y="165" class="small">one container each</text>
+  </svg>
+  </div>
+  <figcaption>The UI and shared ports have separate routes. Nothing is open to the public internet.</figcaption>
+</figure>
+<style>
+  .arch { margin: 1.5rem 0; }
+  .scroll { overflow-x: auto; }
+  svg { display: block; width: 100%; min-width: 600px; height: auto; font-family: var(--__sl-font); font-size: 15px; }
+  text { fill: var(--sl-color-gray-1); }
+  .mid { text-anchor: middle; }
+  .small { font-size: 13px; fill: var(--sl-color-gray-3); }
+  .strong { font-weight: 600; }
+  .mono { font-family: var(--__sl-font-mono); font-size: 13px; fill: var(--sl-color-text-accent); }
+  .zone { fill: none; stroke: var(--sl-color-gray-4); stroke-dasharray: 5 5; }
+  .box { fill: var(--sl-color-gray-6); stroke: var(--sl-color-gray-5); }
+  .hi { stroke: var(--sl-color-text-accent); }
+  .line { fill: none; stroke: var(--sl-color-gray-3); stroke-width: 1.5; }
+  .dash { stroke-dasharray: 4 4; }
+  .head { fill: var(--sl-color-gray-3); }
+  figcaption { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); margin-top: 0.75rem; }
+</style>

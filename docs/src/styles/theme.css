@@ -1,0 +1,48 @@
+/* Green from 0to1.pro (#1cb52f), on neutrals tinted toward it. */
+:root {
+  --sl-font: 'IBM Plex Sans Variable';
+  --sl-font-mono: 'IBM Plex Mono';
+  --sl-color-white: #f3f7f4;
+  --sl-color-gray-1: #e1e8e3;
+  --sl-color-gray-2: #bcc7bf;
+  --sl-color-gray-3: #8d9a91;
+  --sl-color-gray-4: #55625a;
+  --sl-color-gray-5: #2c3630;
+  --sl-color-gray-6: #18201b;
+  --sl-color-black: #0f1511;
+  --sl-color-accent-low: #11351a;
+  --sl-color-accent: #1a8f2b;
+  --sl-color-accent-high: #6fdd80;
+  --sl-color-bg-nav: var(--sl-color-black);
+  --sl-color-bg-sidebar: var(--sl-color-black);
+  --sl-color-hairline: var(--sl-color-gray-5);
+  --sl-color-hairline-shade: var(--sl-color-gray-5);
+  --term-bg: #0a0f0c;
+  --term-ok: #4fd463;
+}
+:root[data-theme='light'] {
+  --sl-color-white: #121a15;
+  --sl-color-gray-1: #202a24;
+  --sl-color-gray-2: #344039;
+  --sl-color-gray-3: #55625a;
+  --sl-color-gray-4: #84918a;
+  --sl-color-gray-5: #c3ccc6;
+  --sl-color-gray-6: #e9eeea;
+  --sl-color-gray-7: #f4f7f5;
+  --sl-color-black: #ffffff;
+  --sl-color-accent-low: #d5f0d9;
+  --sl-color-accent: #14782a;
+  --sl-color-accent-high: #0d5a1d;
+  --sl-color-hairline: #dce3de;
+  --sl-color-hairline-shade: #dce3de;
+}
+
+h1, h2, h3, h4 { text-wrap: balance; letter-spacing: -0.012em; }
+.site-title { font-family: var(--__sl-font-mono); font-size: var(--sl-text-lg); letter-spacing: -0.02em; }
+.sl-markdown-content { --sl-text-h2: 1.6rem; --sl-text-h3: 1.2rem; }
+.sl-markdown-content table { font-variant-numeric: tabular-nums; }
+@media (min-width: 50rem) { .sl-markdown-content td:first-child code { white-space: nowrap; } }
+
+/* Home page: text and code keep a readable width below the full-width hero. */
+[data-has-hero] .sl-markdown-content > * { max-width: 47.5rem; }
+[data-has-hero] .sl-markdown-content > h2 { margin-top: 3.5rem; }

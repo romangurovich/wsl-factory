@@ -1,0 +1,35 @@
+---
+title: How it works
+description: The parts of a factory and the reasons they're set up this way.
+---
+import Architecture from '../../../components/Architecture.astro';
+
+<Architecture />
+
+Agent Canvas listens only on `127.0.0.1` inside WSL. Tailscale Serve accepts HTTPS from your tailnet and passes it on. Each conversation gets its own Docker container.
+
+## Why Tailscale runs inside WSL
+
+WSL 2 sits behind its own network address translation. Making WSL a separate machine on your tailnet gives it a stable HTTPS name without any Windows port forwarding. It also works alongside Tailscale on Windows.
+
+## Why Agent Canvas listens only on localhost
+
+Its `--public` option makes the UI ask for the backend key, but also opens plain HTTP on every network interface. wsl-factory keeps the key and limits the listener to localhost, so Tailscale Serve is the only way in.
+
+## Why shares run on the host
+
+The alternative is Tailscale inside every sandbox. That needs an auth key in each container, adds a machine to your tailnet for each conversation, and breaks when a sandbox restarts. The host is already on your tailnet and can reach every container.
+
+When a sandbox restarts, Agent Canvas replaces its container, and Docker may give the old address to a different conversation. `wsl-factory-shares.service` follows Docker's start and stop events, so an old URL doesn't end up showing another conversation's server. If that service itself crashes, systemd restarts it after about five seconds, and URLs can be out of date until then.
+
+## Why there's a logon task
+
+WSL shuts down distros it considers idle, even with services running. A Windows task starts at logon and keeps one small process running in the distro, with no visible window.
+
+## Why one factory per PC
+
+All WSL 2 distros share one network stack. Docker or Tailscale running in two of them would fight over the same interfaces.
+
+## Why system services
+
+A system service picks up your `docker` group membership every time it starts. A user service keeps the groups you had when you logged in, so it couldn't reach Docker right after the install.

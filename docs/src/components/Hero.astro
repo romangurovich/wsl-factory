@@ -1,0 +1,50 @@
+---
+import { LinkButton } from '@astrojs/starlight/components';
+const { title, hero } = Astro.locals.starlightRoute.entry.data;
+// Real `factory status` output, with a placeholder tailnet.
+const checks = [
+  ['keep-alive', 'Running'],
+  ['agent-canvas', 'active since Wed 2026-12-09 11:37:33 PST'],
+  ['listener', '127.0.0.1:8000 (loopback only)'],
+  ['docker', 'running, 1 container(s) up'],
+  ['tailscale', 'factory.tail1234.ts.net (100.101.102.103)'],
+  ['serve', 'https://factory.tail1234.ts.net -> 127.0.0.1:8000'],
+  ['https', 'HTTP 200'],
+  ['shares', '1 port(s) shared (factory share list)'],
+];
+---
+<div class="hero">
+  <div class="copy">
+    <h1 id="_top" data-page-title>{hero?.title || title}</h1>
+    <p class="tagline" set:html={hero?.tagline} />
+    <div class="actions">
+      {hero?.actions?.map(({ text, link, variant, icon }) => (
+        <LinkButton href={link} variant={variant} icon={icon?.type === 'icon' ? icon.name : undefined}>{text}</LinkButton>
+      ))}
+    </div>
+  </div>
+  <figure class="term not-content">
+    <figcaption>PowerShell or WSL, same command</figcaption>
+    <pre tabindex="0"><code><span class="prompt">&gt;</span> <b>factory status</b>{'\n'}Software factory status{'\n'}{checks.map(([k, v]) => <Fragment>{'  '}<span class="ok">✔</span> {k.padEnd(14)} <span class="v">{v}</span>{'\n'}</Fragment>)}</code></pre>
+  </figure>
+</div>
+<style>
+  @layer starlight.core {
+    .hero { display: grid; gap: 2rem; padding-block: clamp(1.5rem, 6vw, 4rem) 1rem; grid-template-columns: minmax(0, 1fr); }
+    .copy { display: flex; flex-direction: column; gap: 1.25rem; align-items: flex-start; }
+    h1 { font-size: clamp(2.1rem, 1.5rem + 2.6vw, 3.25rem); line-height: 1.08; font-weight: 650; color: var(--sl-color-white); letter-spacing: -0.025em; max-width: 17ch; }
+    .tagline { font-size: var(--sl-text-lg); color: var(--sl-color-gray-2); max-width: 46ch; line-height: 1.6; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .term { margin: 0; min-width: 0; border-radius: 10px; background: var(--term-bg); color: #c9d3cc; border: 1px solid #2c3630; overflow: hidden; }
+    figcaption { font-size: var(--sl-text-xs); color: #8d9a91; padding: 0.6rem 1rem; border-bottom: 1px solid #222b25; }
+    pre { margin: 0; padding: 1rem; overflow-x: auto; font-family: var(--__sl-font-mono); font-size: 0.78rem; line-height: 1.75; }
+    code { font: inherit; }
+    b { color: #fff; font-weight: 600; }
+    .prompt { color: #8d9a91; }
+    .ok { color: var(--term-ok); }
+    .v { color: #93a198; }
+    @media (min-width: 64rem) {
+      .hero { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: 3rem; }
+    }
+  }
+</style>

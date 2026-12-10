@@ -1,0 +1,123 @@
+---
+title: Dev servers
+description: Settings that make Vite, Next.js, Django, FastAPI and static servers work with factory share.
+---
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Pick your framework, apply the settings inside the sandbox, then share the port. You can ask the agent to make the change, or do it yourself in a [sandbox shell](/guides/sandbox-shell/).
+
+<Tabs syncKey="framework">
+<TabItem label="Vite">
+
+Vite refuses host names it doesn't know. Allow your tailnet:
+
+```js title="vite.config.js"
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  server: {
+    host: '0.0.0.0',
+    allowedHosts: ['.ts.net'],
+  },
+});
+```
+
+```bash title="In the sandbox"
+npx vite
+```
+
+```bash title="In WSL or PowerShell"
+factory share 5173
+```
+
+Without `allowedHosts`, the page says `Blocked request. This host ("factory.tail1234.ts.net") is not allowed.`
+
+If your config already has plugins or other options, add only the `server` part.
+
+</TabItem>
+<TabItem label="Next.js">
+
+Next.js serves the page but blocks its scripts and live reload for names it doesn't know. Allow your tailnet:
+
+```js title="next.config.mjs"
+export default {
+  allowedDevOrigins: ['**.ts.net'],
+};
+```
+
+Use two asterisks. `*` matches only one part of a name, and `factory.tail1234.ts.net` has two before `ts.net`.
+
+```bash title="In the sandbox"
+npx next dev -H 0.0.0.0
+```
+
+```bash title="In WSL or PowerShell"
+factory share 3000
+```
+
+</TabItem>
+<TabItem label="Django">
+
+Add both settings. The first lets pages load; the second lets forms submit over HTTPS. Its port has to match the one in your shared URL.
+
+```python title="settings.py"
+ALLOWED_HOSTS = [".ts.net", "localhost"]
+CSRF_TRUSTED_ORIGINS = ["https://*.ts.net:8000"]
+```
+
+```bash title="In the sandbox"
+python manage.py runserver 0.0.0.0:8000
+```
+
+```bash title="In WSL or PowerShell"
+factory share 8000
+```
+
+Keep these in your development settings, not production.
+
+</TabItem>
+<TabItem label="FastAPI">
+
+Only the listening address matters:
+
+```bash title="In the sandbox"
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+```bash title="In WSL or PowerShell"
+factory share 8000
+```
+
+The interactive API docs are at `/docs` on the shared address.
+
+</TabItem>
+<TabItem label="Static files">
+
+For a build folder, a report or a coverage page:
+
+```bash title="In the sandbox"
+python3 -m http.server 8080 --bind 0.0.0.0 --directory dist
+```
+
+```bash title="In WSL or PowerShell"
+factory share 8080
+```
+
+</TabItem>
+</Tabs>
+
+## Ask the agent to do it
+
+Add this to your prompt, or to the repository's `AGENTS.md` so you don't have to repeat it:
+
+```md title="AGENTS.md"
+## Dev server
+
+When you start a dev server, listen on 0.0.0.0, not localhost.
+Allow hosts ending in `.ts.net` in the dev config.
+Leave the server running and tell me which port it uses.
+```
+
+## If it doesn't open
+
+Run `factory share list` and look up the state in [this table](/guides/share/#see-whats-shared).

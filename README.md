@@ -2,6 +2,8 @@
 
 Run a personal software factory on a Windows workstation: [OpenHands Agent Canvas](https://docs.openhands.dev/openhands/usage/agent-canvas/setup) inside WSL 2, with each conversation in its own Docker container, reachable from any of your devices at `https://factory.<your-tailnet>.ts.net` through [Tailscale](https://tailscale.com).
 
+**Documentation and examples: [wsl-factory.com](https://wsl-factory.com)**
+
 ```
 phone / laptop ──tailnet──▶ Tailscale Serve (HTTPS, tailnet-only)
                                │  WSL 2 distro
@@ -126,6 +128,18 @@ factory uninstall --purge    # also keys/settings and the Agent Canvas package
 ```
 
 Docker, Tailscale and `~/.openhands` (your conversations) are left in place. `--leave-tailnet` logs the machine out of your tailnet; it stays listed as offline until you remove it in the Tailscale admin console (Machines).
+
+## Documentation site
+
+The site in `docs/` is built with [Starlight](https://starlight.astro.build) and hosted on Cloudflare Workers. It needs Node 22.23.4 or later.
+
+```bash
+cd docs && npm ci
+npm run dev       # local preview with live reload
+npm run build
+```
+
+`.github/workflows/docs.yml` builds the site on pull requests and deploys it to wsl-factory.com when a change to `docs/` reaches `main`. The deploy uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from the repository's `docs` environment, which only `main` can use.
 
 ## License
 
