@@ -1,0 +1,21 @@
+{
+  "name": "wsl-factory-docs",
+  "private": true,
+  "type": "module",
+  "description": "Documentation site for wsl-factory (https://wsl-factory.com)",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "wrangler dev",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.2",
+    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
+  }
+}

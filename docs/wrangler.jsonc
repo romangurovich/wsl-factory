@@ -1,0 +1,17 @@
+// Static site on Cloudflare Workers (assets only, no Worker script).
+// .github/workflows/docs.yml deploys it when a change reaches main; `npm run deploy` does it by hand.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "wsl-factory-docs",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  // Wrangler creates the DNS record and certificate for this name on first deploy.
+  "routes": [{ "pattern": "wsl-factory.com", "custom_domain": true }],
+  // One public address only: no workers.dev or preview URLs.
+  "workers_dev": false,
+  "preview_urls": false
+}

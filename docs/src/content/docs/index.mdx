@@ -1,0 +1,61 @@
+---
+title: OpenHands on your Windows PC
+description: Run OpenHands Agent Canvas on your Windows PC, with each conversation in its own container, and reach it from any of your devices over Tailscale.
+template: splash
+editUrl: false
+hero:
+  title: Your own software factory, on the PC you already have
+  tagline: wsl-factory installs OpenHands Agent Canvas in WSL 2, runs each conversation in its own container, and puts it at a private HTTPS address you can open from your phone or laptop.
+  actions:
+    - text: Install it
+      link: /start/install/
+      variant: primary
+      icon: right-arrow
+    - text: See examples
+      link: /examples/dev-servers/
+      variant: secondary
+---
+import Architecture from '../../components/Architecture.astro';
+
+## Install
+
+In an Ubuntu or Debian WSL 2 distro, as your normal user:
+
+```bash
+git clone https://github.com/romangurovich/wsl-factory.git ~/wsl-factory
+cd ~/wsl-factory
+./install.sh --check   # checks only, changes nothing
+./install.sh
+```
+
+You need a [Tailscale](https://tailscale.com) account and an API key for an LLM provider. [The install page](/start/install/) covers what happens at each step.
+
+## See what your agent built
+
+An agent starts a dev server inside its sandbox. Publish it to your own devices with one command:
+
+```bash
+factory share 5173
+```
+
+```text title="Output"
+https://factory.tail1234.ts.net:5173/  ->  Build a landing page, port 5173 (tailnet only)
+```
+
+Open that address on your phone. It stays with the conversation: if the sandbox restarts in a new container, the address follows it. [More about sharing](/guides/share/)
+
+## Get a shell next to your agent
+
+The Terminal tab in the UI is read-only. This opens a real shell in the conversation's working directory, as the same user as the agent:
+
+```bash
+factory sandbox
+```
+
+[More about sandbox shells](/guides/sandbox-shell/)
+
+## How it fits together
+
+<Architecture />
+
+[How it works](/reference/how-it-works/) explains the choices behind this, and [Security](/reference/security/) covers what the agent can reach.
