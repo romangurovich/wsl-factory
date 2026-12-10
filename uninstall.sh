@@ -3,7 +3,7 @@
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-for f in common windows share; do
+for f in common windows sandbox share invite; do
   # shellcheck disable=SC1090
   . "$SRC/lib/$f.sh"
 done
@@ -40,10 +40,19 @@ if [ -f "/etc/systemd/system/$FACTORY_SHARES_SERVICE.service" ]; then
   as_root systemctl daemon-reload
 fi
 
+if [ -f "/etc/systemd/system/$FACTORY_GATEWAY_SERVICE.service" ]; then
+  as_root systemctl disable --now "$FACTORY_GATEWAY_SERVICE" 2>/dev/null || true
+  as_root rm -f "/etc/systemd/system/$FACTORY_GATEWAY_SERVICE.service"
+  as_root systemctl daemon-reload
+fi
+
 if have tailscale; then
   step "Removing Tailscale Serve mappings"
   if [ -s "$FACTORY_SHARES_FILE" ]; then
     ( cmd_share_off --all ) || warn "Some shared ports are still served (tailscale serve status)"
+  fi
+  if [ -s "$FACTORY_INVITES_FILE" ]; then
+    ( cmd_invite off --all ) || warn "The guest port is still served (tailscale serve status)"
   fi
   rm -f "$FACTORY_SHARES_FILE.lock"
   tailscale serve --https=443 off 2>/dev/null || as_root tailscale serve --https=443 off 2>/dev/null || true
@@ -61,7 +70,7 @@ info "Your user PATH entry for $FACTORY_WIN_BIN was left in place."
 step "Removing the 'factory' command"
 rm -f "$FACTORY_CLI_LINK"
 rm -f "$FACTORY_LAUNCHER"
-rm -rf "${FACTORY_SHARE_DIR:?}/lib" "${FACTORY_SHARE_DIR:?}/bin" "${FACTORY_SHARE_DIR:?}/windows" \
+rm -rf "${FACTORY_SHARE_DIR:?}/lib" "${FACTORY_SHARE_DIR:?}/bin" "${FACTORY_SHARE_DIR:?}/windows" "${FACTORY_SHARE_DIR:?}/gateway" \
        "$FACTORY_SHARE_DIR/install.sh" "$FACTORY_SHARE_DIR/uninstall.sh" "$FACTORY_SHARE_DIR/VERSION"
 rmdir "$FACTORY_SHARE_DIR" 2>/dev/null || true
 

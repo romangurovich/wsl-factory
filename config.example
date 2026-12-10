@@ -9,4 +9,5 @@ FACTORY_KEEPALIVE=1               # 0 = no Windows logon keep-alive task
 FACTORY_WIN_SHIMS=1               # 0 = no 'factory' PowerShell command
 FACTORY_WIN_BIN='C:\Users\you\bin' # defaults to %USERPROFILE%\bin (added to your user PATH)
 FACTORY_SHIM_NAME=factory
+FACTORY_GATEWAY_PORT=8444         # HTTPS port for people you invite (factory invite)
 FACTORY_CANVAS_VERSION=1.48.0     # @openhands/agent-canvas version (tested: 1.48.0)

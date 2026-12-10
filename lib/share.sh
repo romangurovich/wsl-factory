@@ -179,6 +179,7 @@ cmd_share() {
   _is_port "$port" || die "Not a port: $port"
   _is_port "$https" || die "Not a port: $https"
   [ "$https" != 443 ] || die "443 is the factory UI; pick another with --as (e.g. --as 8443)"
+  [ "$https" != "$FACTORY_GATEWAY_PORT" ] || die "$https is for people you invite (factory invite); pick another with --as"
   share_need_docker
   [ "$(ts_state)" = Running ] || die "Tailscale isn't running (factory status)"
 
