@@ -3,7 +3,7 @@
 set -uo pipefail
 
 FACTORY_HOME="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
-for f in common preflight runtime canvas windows sandbox share; do
+for f in common preflight runtime canvas windows sandbox share invite; do
   # shellcheck disable=SC1090
   . "$FACTORY_HOME/lib/$f.sh"
 done
@@ -25,6 +25,8 @@ Usage: factory <command>
   sandbox list      List running sandboxes and their IDs
   share [ID] PORT   Publish a sandbox port at https://<factory>:PORT (tailnet only)
   share list | refresh | off PORT
+  invite LOGIN [ID] Let someone watch a conversation, read-only (experimental)
+  invite list | off LOGIN [ID]
   doctor            Run preflight checks
   update [VERSION]  Install another Agent Canvas version (default: $FACTORY_CANVAS_VERSION) and restart
   keepalive on|off  Install or remove the Windows logon keep-alive task
@@ -88,6 +90,12 @@ cmd_status() {
     else check_warn "shares" "$n port(s) shared, but $FACTORY_SHARES_SERVICE.service isn't running (re-run install.sh)"; fi
   fi
 
+  if [ -s "$FACTORY_INVITES_FILE" ]; then
+    n=$(grep -c . "$FACTORY_INVITES_FILE")
+    if gateway_up; then check_ok "invites" "$n invite(s) (factory invite list)"
+    else check_warn "invites" "$n invite(s), but $FACTORY_GATEWAY_SERVICE.service isn't running (re-run install.sh)"; fi
+  fi
+
   free=$(df -h --output=avail / | tail -1 | tr -d ' ')
   check_ok "disk" "$free free on WSL disk"
   return $bad
@@ -132,6 +140,8 @@ case "$cmd" in
   key)       grep '^LOCAL_BACKEND_API_KEY=' "$FACTORY_ENV_FILE" | cut -d= -f2- ;;
   sandbox)   cmd_sandbox "$@" ;;
   share)     cmd_share "$@" ;;
+  invite)    cmd_invite "$@" ;;
+  gateway)   cmd_gateway ;;
   doctor)    run_preflight ;;
   update)    cmd_update "$@" ;;
   keepalive)

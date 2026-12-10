@@ -1,4 +1,3 @@
-// Run with: node --test 'test/*.test.mjs'
 // The real bin/factory, install.sh and uninstall.sh, in the sealed environment from sandbox.mjs.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +6,7 @@ import { join } from 'node:path';
 import { Sandbox } from './sandbox.mjs';
 
 const A = '51101628'.padEnd(32, 'a'), B = '51c2e07b'.padEnd(32, 'b');
-const CONF = '.config/wsl-factory';
+const CONF = '.config/wsl-factory', DANA = 'dana@example.com';
 const site = { id: A, container: 'c1', ip: '172.17.0.2', title: 'Landing page', listen: { 5173: 'all', 3000: 'local' } };
 const other = { id: B, container: 'c2', ip: '172.17.0.3', title: 'Other work', listen: { 5173: 'all' } };
 let s;
@@ -24,7 +23,7 @@ test('scripts under test cannot reach real system commands', () => {
 
 // ---------- factory ----------
 test('help lists the commands; an unknown one is an error', () => {
-  assert.match(ok(s.factory('help')).out, /sandbox \[ID\].*share \[ID\] PORT/s);
+  assert.match(ok(s.factory('help')).out, /sandbox \[ID\].*share \[ID\] PORT.*invite LOGIN/s);
   assert.equal(s.factory('nonsense').code, 2);
 });
 
@@ -43,11 +42,11 @@ test('status flags a UI that is open to the network', () => {
 });
 
 test('environment beats the saved config, which beats the default', () => {
-  const port = (env) => /nothing on :(\d+)/.exec(s.run('bin/factory', ['status'], env).out)?.[1];
-  assert.equal(port(), '8000');
+  const port = (env) => JSON.parse(ok(s.run('bin/factory', ['gateway'], env)).out).GATEWAY_UPSTREAM;
+  assert.equal(port(), 'http://127.0.0.1:8000');
   s.write(`${CONF}/config`, 'FACTORY_PORT=8100\n');
-  assert.equal(port(), '8100');
-  assert.equal(port({ FACTORY_PORT: '8200' }), '8200');
+  assert.equal(port(), 'http://127.0.0.1:8100');
+  assert.equal(port({ FACTORY_PORT: '8200' }), 'http://127.0.0.1:8200');
 });
 
 // ---------- factory sandbox ----------
@@ -78,6 +77,7 @@ test('share refuses what cannot work, and changes nothing', () => {
   refuses(s.factory('share', '3000'), /only listens on localhost/);
   refuses(s.factory('share', '9999'), /Nothing is listening on port 9999/);
   refuses(s.factory('share', '5173', '--as', '443'), /443 is the factory UI/);
+  refuses(s.factory('share', '5173', '--as', '8444'), /for people you invite/);
   for (const p of ['0', '70000', '51x', '-1']) assert.notEqual(s.factory('share', p).code, 0, p);
   assert.deepEqual(s.state.serve, {});
 });
@@ -108,9 +108,76 @@ test("share never touches someone else's Serve mapping", () => {
   assert.deepEqual(s.state.serve, { 443: 'http://127.0.0.1:8000', 5173: 'http://127.0.0.1:9', 5180: 'http://127.0.0.1:7' });
 });
 
+// ---------- factory invite ----------
+const invites = () => s.read(`${CONF}/invites`);
+
+test('invite records one person and one conversation, and opens the guest port', () => {
+  s.sandboxes(site, other);
+  const r = ok(s.factory('invite', 'Dana@Example.com', '5110'));
+  assert.match(r.out, new RegExp(`dana@example\\.com can watch "Landing page" at:\\n  https://factory\\.tail1234\\.ts\\.net:8444/c/${A}\n`));
+  assert.equal(invites(), `${DANA} ${A} watch\n`);
+  const secret = s.read(`${CONF}/gateway.secret`).trim();
+  assert.match(secret, /^[0-9a-f]{64}$/);
+  assert.deepEqual(s.state.serve, { 8444: `http://127.0.0.1:18444/${secret}` });
+  assert.equal(s.mode(`${CONF}/invites`), '600');
+  assert.equal(s.mode(`${CONF}/gateway.secret`), '600');
+  assert.ok(!r.all.includes(secret) && !s.factory('invite', 'list').all.includes(secret), 'the secret is never printed');
+  ok(s.factory('invite', DANA, '5110'));
+  assert.equal(invites(), `${DANA} ${A} watch\n`, 'inviting twice changes nothing');
+});
+
+test('invite never guesses between conversations', () => {
+  s.sandboxes(site, other);
+  refuses(s.factory('invite', DANA), /Several sandboxes are running/);
+  refuses(s.factory('invite', DANA, '51'), /matches 2 sandboxes/);
+  assert.equal(invites(), '');
+  assert.deepEqual(s.state.serve, {});
+  s.sandboxes(other);
+  ok(s.factory('invite', DANA));
+  assert.equal(invites(), `${DANA} ${B} watch\n`);
+});
+
+test('invite rejects bad logins and --drive', () => {
+  s.sandboxes(site);
+  for (const l of ['dana', '@example.com', 'dana@', 'a@b c', 'a@b,c@d', `${DANA}\n* ${A} watch`]) refuses(s.factory('invite', l), /Not a Tailscale login/);
+  refuses(s.factory('invite', DANA, '--drive'), /only watch for now/);
+  assert.equal(invites(), '');
+});
+
+test('invite off ends exactly what was asked, and the last one closes the port', () => {
+  s.sandboxes(site, other);
+  for (const [who, id] of [[DANA, '5110'], [DANA, '51c2'], ['xdana@example.com', '5110']]) ok(s.factory('invite', who, id));
+  refuses(s.factory('invite', 'off', 'sam@github'), /No such invite/);
+  ok(s.factory('invite', 'off', DANA, '5110'));
+  assert.equal(invites(), `${DANA} ${B} watch\nxdana@example.com ${A} watch\n`);
+  ok(s.factory('invite', 'off', 'DANA@example.com'));
+  assert.equal(invites(), `xdana@example.com ${A} watch\n`);
+  assert.ok(s.state.serve[8444]);
+  ok(s.factory('invite', 'off', '--all'));
+  assert.equal(invites(), '');
+  assert.deepEqual(s.state.serve, {});
+});
+
+test('access ends even when Tailscale cannot be reached', () => {
+  s.sandboxes(site);
+  ok(s.factory('invite', DANA));
+  s.set({ tailscaleDown: true });
+  refuses(s.factory('invite', 'off', DANA), /lets nobody in/);
+  assert.equal(invites(), '');
+});
+
+test('invite leaves a port in use alone, and says when the gateway is down', () => {
+  s.sandboxes(site);
+  s.set({ serve: { 8444: 'http://127.0.0.1:9' } });
+  refuses(s.factory('invite', DANA), /already has another Tailscale Serve mapping/);
+  assert.equal(invites(), '');
+  s.set({ serve: {}, gatewayUp: false });
+  assert.match(ok(s.factory('invite', DANA)).err, /guest gateway isn't running/);
+});
+
 // ---------- install.sh and uninstall.sh ----------
 const units = () => readdirSync(s.units).sort();
-const ALL_UNITS = ['agent-canvas.service', 'wsl-factory-shares.service'];
+const ALL_UNITS = ['agent-canvas.service', 'wsl-factory-gateway.service', 'wsl-factory-shares.service'];
 
 test('install --check changes nothing, and fails outside WSL', () => {
   ok(s.run('install.sh', ['--check']));
@@ -142,6 +209,7 @@ test('install sets everything up, and running it again keeps keys and settings',
   assert.match(s.read('.local/share/wsl-factory/run-agent-canvas.sh'), /--public --host 127\.0\.0\.1 --port 8100/);
   assert.equal(s.state.serve[443], 'http://127.0.0.1:8100');
   assert.match(s.calls, /tailscale up --hostname=workshop|tailscale set --hostname=workshop/);
+  assert.ok(s.has('.local/share/wsl-factory/gateway/server.mjs'));
 
   const config = s.read(`${CONF}/config`);
   ok(s.run('install.sh', []));
@@ -155,11 +223,13 @@ test('uninstall removes what install added and keeps keys, conversations and oth
   ok(s.run('install.sh', []));
   s.sandboxes(site);
   ok(s.factory('share', '5173'));
+  ok(s.factory('invite', DANA));
   s.set({ serve: { ...s.state.serve, 9000: 'http://127.0.0.1:9' } });
   s.write('.openhands/keep', 'x');
   ok(s.run('uninstall.sh', []));
   assert.deepEqual(units(), []);
   assert.deepEqual(s.state.serve, { 9000: 'http://127.0.0.1:9' });
+  assert.equal(invites(), '');
   assert.equal(s.has('.local/share/wsl-factory'), false);
   assert.equal(existsSync(s.path('.local/bin/factory')), false);
   assert.ok(s.has(`${CONF}/agent-canvas.env`) && s.has('.openhands/keep'));

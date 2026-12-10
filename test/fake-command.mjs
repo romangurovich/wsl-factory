@@ -85,7 +85,9 @@ const commands = {
   },
 
   curl() {
-    if (args.includes('-w')) process.stdout.write('200');
+    const code = all.includes('127.0.0.1:18444') ? (state.gatewayUp ? 403 : 0) : 200;
+    if (args.includes('-w')) process.stdout.write(String(code).padStart(3, '0'));
+    if (!code) process.exit(7);
   },
 
   'powershell.exe'() {
@@ -103,6 +105,7 @@ const commands = {
   mise() {
     if (args[0] === 'latest') return out('0.13.13');
     if (all.includes('agent-canvas --version')) return out('1.48.0');
+    if (all.includes('server.mjs')) return out(JSON.stringify(Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith('GATEWAY_')))));
   },
 
   // Make a plain Linux machine, such as a CI runner, look like WSL with systemd.

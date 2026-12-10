@@ -34,7 +34,7 @@ have() { command -v "$1" >/dev/null 2>&1; }
 # ---------- config ----------
 # Precedence: environment > saved config file > defaults.
 FACTORY_VARS=(FACTORY_HOSTNAME FACTORY_PORT FACTORY_DISTRO FACTORY_TASK FACTORY_KEEPALIVE
-              FACTORY_WIN_SHIMS FACTORY_WIN_BIN FACTORY_SHIM_NAME FACTORY_CANVAS_VERSION)
+              FACTORY_WIN_SHIMS FACTORY_WIN_BIN FACTORY_SHIM_NAME FACTORY_CANVAS_VERSION FACTORY_GATEWAY_PORT)
 load_config() {
   local -A from_env=()
   local v
@@ -51,6 +51,7 @@ load_config() {
   FACTORY_WIN_BIN="${FACTORY_WIN_BIN:-}"          # resolved from %USERPROFILE% when empty
   FACTORY_SHIM_NAME="${FACTORY_SHIM_NAME:-factory}"
   FACTORY_CANVAS_VERSION="${FACTORY_CANVAS_VERSION:-1.48.0}"
+  FACTORY_GATEWAY_PORT="${FACTORY_GATEWAY_PORT:-8444}"
 }
 
 save_config() {

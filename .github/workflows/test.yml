@@ -1,8 +1,8 @@
 name: Tests
 
 # Runs on every pull request, without path filters, so these checks can be made required.
-# Nothing here needs secrets, Docker, Tailscale or WSL: the tests run the scripts in a sealed
-# environment with fake system commands (test/sandbox.mjs).
+# Nothing here needs secrets, Docker, Tailscale or WSL: the gateway tests use a fake Agent Canvas, and
+# the script tests run in a sealed environment with fake system commands (test/sandbox.mjs).
 
 on:
   push:
@@ -41,6 +41,6 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24 # what the installer uses
+          node-version: 24 # what the installer gives the gateway
           package-manager-cache: false
       - run: node --test 'test/*.test.mjs'

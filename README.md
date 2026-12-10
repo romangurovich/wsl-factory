@@ -97,6 +97,18 @@ A share belongs to the conversation, not the container. `wsl-factory-shares.serv
 
 The server in the sandbox has to listen on `0.0.0.0`, not just localhost (`vite --host 0.0.0.0`, `next dev -H 0.0.0.0`, `python3 -m http.server --bind 0.0.0.0`); `factory share` checks and tells you. Dev servers that validate the `Host` header need the tailnet name allowed, e.g. Vite's `server.allowedHosts: ['.ts.net']`.
 
+### Letting someone watch a conversation (experimental)
+
+`factory invite LOGIN [ID]` lets one person follow one conversation live, read-only, under their own Tailscale login. They don't get the backend key.
+
+```
+factory invite dana@example.com 5110    # prints the link to send them
+factory invite list
+factory invite off dana@example.com     # also closes pages they have open
+```
+
+They need to be on your tailnet, or have [this machine shared with them](https://tailscale.com/kb/1084/sharing). They see the whole conversation, including what was said before the invite: your messages, the agent's messages, and the first line of each step (usually the command). They don't see command output, file contents, settings or other conversations. **If a secret was pasted into the chat or typed in a command, they can read it.** Links to ports shared with `factory share` also appear, but invites don't control those: anyone who can reach the machine can open them.
+
 ## Design decisions (and why)
 
 - **One factory per Windows machine.** All WSL 2 distros share one network stack, so Docker or Tailscale running in two distros collide. Preflight refuses to install if another distro already runs them.
@@ -104,6 +116,7 @@ The server in the sandbox has to listen on `0.0.0.0`, not just localhost (`vite 
 - **`--public --host 127.0.0.1`.** `--public` makes the UI ask for the backend key, but it also listens on all interfaces, including your tailnet IP as plain HTTP. Pinning to loopback makes Tailscale Serve the only way in. `OH_ALLOWED_HOSTS` is set to the tailnet name so Agent Canvas accepts proxied requests.
 - **System unit with `User=`.** It picks up `docker` group membership on every start; a user unit keeps stale groups until you log out and back in.
 - **Sandbox ports are shared from the host, not from inside the sandbox.** Running Tailscale in each sandbox would need an auth key in every container and a tailnet node per sandbox, and it dies when the sandbox restarts. The host already has a tailnet node and can reach container IPs, so one `tailscale serve` per port is enough. Agent Canvas replaces the container on a restart and Docker reuses IPs, so a small service follows Docker's start/stop events; otherwise an old URL could end up showing another conversation's server.
+- **Guests get a separate page, not a filtered UI.** The backend key can run commands on the host, so guests never get it, and nothing they send is passed on to Agent Canvas. A small gateway reads the conversation itself and sends on only the fields it knows are safe; new event types are hidden until someone adds them. Tailscale Serve tells the gateway who is visiting and reaches it under a secret path, so other local programs can't pretend to be a guest.
 - **Keep-alive task.** WSL shuts idle distros down. A logon task runs `wsl.exe -d <distro> --exec /bin/sleep infinity` under `conhost --headless`, so no window appears.
 - **User PATH edited in the registry.** Writing the raw value back keeps `%VAR%` entries working (`setx` truncates and expands). A backup goes to `%LOCALAPPDATA%\wsl-factory`.
 
@@ -136,7 +149,7 @@ node --test 'test/*.test.mjs'    # Node 24; also needs jq, openssl and python3
 shellcheck -x -P SCRIPTDIR bin/factory install.sh uninstall.sh lib/*.sh
 ```
 
-Both run on every pull request. The tests run the real `factory`, `install.sh` and `uninstall.sh` in a temporary home with fake system commands, so they're safe to run on a machine that has a factory.
+Both run on every pull request. The script tests run the real `factory`, `install.sh` and `uninstall.sh` in a temporary home with fake system commands, so they're safe to run on a machine that has a factory.
 
 ## Documentation site
 

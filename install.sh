@@ -5,7 +5,7 @@
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-for f in common preflight runtime docker tailscale canvas windows share; do
+for f in common preflight runtime docker tailscale canvas windows share invite; do
   # shellcheck disable=SC1090
   . "$SRC/lib/$f.sh"
 done
@@ -67,8 +67,8 @@ join_tailnet
 step "Installing the 'factory' command"
 if [ "$SRC" != "$FACTORY_SHARE_DIR" ]; then
   mkdir -p "$FACTORY_SHARE_DIR"
-  rm -rf "${FACTORY_SHARE_DIR:?}/lib" "${FACTORY_SHARE_DIR:?}/bin" "${FACTORY_SHARE_DIR:?}/windows"
-  cp -R "$SRC/lib" "$SRC/bin" "$SRC/windows" "$SRC/install.sh" "$SRC/uninstall.sh" "$SRC/VERSION" "$FACTORY_SHARE_DIR/"
+  rm -rf "${FACTORY_SHARE_DIR:?}/lib" "${FACTORY_SHARE_DIR:?}/bin" "${FACTORY_SHARE_DIR:?}/windows" "${FACTORY_SHARE_DIR:?}/gateway"
+  cp -R "$SRC/lib" "$SRC/bin" "$SRC/windows" "$SRC/gateway" "$SRC/install.sh" "$SRC/uninstall.sh" "$SRC/VERSION" "$FACTORY_SHARE_DIR/"
 fi
 mkdir -p "$(dirname "$FACTORY_CLI_LINK")"
 ln -sfn "$FACTORY_SHARE_DIR/bin/factory" "$FACTORY_CLI_LINK"
@@ -88,6 +88,7 @@ install_service
 wait_for_canvas
 publish_serve
 install_share_watcher
+install_gateway
 
 if win_available; then resolve_win_bin; fi
 save_config

@@ -22,7 +22,7 @@ export class Sandbox {
     this.repo = join(this.root, 'repo'); // a copy, so scripts can't change the checkout
     const bin = join(this.root, 'bin'), exe = (path, body) => { writeFileSync(path, body); chmodSync(path, 0o755); };
     for (const d of [bin, this.fake, this.units, join(this.home, '.local/bin')]) mkdirSync(d, { recursive: true });
-    for (const p of ['bin', 'lib', 'windows', 'install.sh', 'uninstall.sh', 'VERSION']) cpSync(join(REPO, p), join(this.repo, p), { recursive: true });
+    for (const p of ['bin', 'lib', 'gateway', 'windows', 'install.sh', 'uninstall.sh', 'VERSION']) cpSync(join(REPO, p), join(this.repo, p), { recursive: true });
     for (const t of REAL) symlinkSync(real(t), join(bin, t));
     const fake = (path) => exe(path, `#!/bin/bash\nexec '${process.execPath}' '${join(REPO, 'test/fake-command.mjs')}' "$0" "$@"\n`);
     for (const t of FAKES) fake(join(bin, t));
@@ -33,7 +33,7 @@ export class Sandbox {
       HOME: this.home, USER: userInfo().username, PATH: `${bin}:${join(this.home, '.local/bin')}`, LANG: 'C.UTF-8', TMPDIR: this.root,
       FAKE: this.fake, REAL_GREP: real('grep'), FACTORY_SYSTEMD_DIR: this.units, WSL_DISTRO_NAME: 'Test-Distro',
     };
-    this.state = { sandboxes: [], serve: {}, stopped: [], listening: '' };
+    this.state = { sandboxes: [], serve: {}, stopped: [], gatewayUp: true, listening: '' };
     writeFileSync(join(this.fake, 'calls'), '');
   }
 
