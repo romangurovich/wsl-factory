@@ -1,0 +1,20 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+---
+
+<Default><slot /></Default>
+<p class="credit">Made by <a href="https://0to1.pro/">Roman Gurovich</a></p>
+
+<style>
+  .credit {
+    margin-top: 2rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+  .credit a {
+    color: var(--sl-color-gray-2);
+  }
+  .credit a:hover {
+    color: var(--sl-color-white);
+  }
+</style>
