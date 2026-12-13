@@ -16,7 +16,7 @@ export default defineConfig({
         '@fontsource/ibm-plex-mono/600.css',
         './src/styles/theme.css',
       ],
-      components: { Hero: './src/components/Hero.astro' },
+      components: { Hero: './src/components/Hero.astro', Footer: './src/components/Footer.astro' },
       sidebar: [
         {
           label: 'Start here',

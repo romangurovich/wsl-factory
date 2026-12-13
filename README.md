@@ -153,3 +153,7 @@ npm run build
 ## License
 
 MIT
+
+---
+
+Made by [Roman Gurovich](https://0to1.pro/).
